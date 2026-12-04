@@ -3,7 +3,7 @@
 **Spec ID**: `002-attendance-account-shift-leave`（規格目錄名；**不是** git 分支）
 **線 A Git**: 已合入 `main`（含日期欄段別 `d54f706`）
 **線 B Git**: 已合入 `main`（本機實作與測試完成；ds1 部署見下方）
-**Last Updated**: 2026-11-04
+**Last Updated**: 2026-12-04
 
 ## 階段進度
 
@@ -40,6 +40,7 @@
 - [ ] **ds1／測試環境部署**: D2（compose／nginx）已完成；D1／D3～D5 上機待維運（[plan-ds1-deploy-line-b.md](./plan-ds1-deploy-line-b.md)；操作清單 [checklist-ds1-deploy-line-b.md](./checklist-ds1-deploy-line-b.md)；策略 B 快照；`COOKIE_SECURE=false`）
 
 ## 最近更新
+- 2026-12-04: **小時假解析**：TXT `假別(小時)/n時`（例 `病假(小時)/8時`）正規化為假別名稱，數量以 8 小時＝1 日寫入 `leaveQuantity`。前後端解析與測試同步。
 - 2026-09-26: **請假列 highlight 對齊卡片色**：月表有請假列改依假別使用與摘要 8 卡片同色系（請年休假＝emerald 等；不再一律 amber）。
 - 2026-09-26: **假勤摘要 8 卡片分色**（年假＋§7.6 各假別固定 Tailwind 底色／邊框／hover；缺 key fallback）。
 - 2026-09-26: **請假列 highlight**：行事曆月表有請假的列整列 `!bg-amber-100`（`rowClassName`；壓過 striped）。

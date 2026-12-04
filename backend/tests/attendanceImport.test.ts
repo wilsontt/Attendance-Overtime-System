@@ -91,6 +91,35 @@ describe('attendanceParser TXT', () => {
     expect(row?.clockIn).toBe('08:38');
     expect(row?.clockOut).toBe('18:20');
   });
+
+  it('parses 病假(小時)/8時 as one day of sick leave', () => {
+    const content = [
+      '員工姓名               歸屬日期/班別      考勤別',
+      '100057 鄒東良          1151126/1          病假(小時)/8時//1151126  - 1151126',
+      '上班/1126 09:00                       異常',
+      '下班/1126 18:00                       異常',
+      '---------',
+    ].join('\n');
+
+    const rows = parseTxtAttendance(content);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.attendanceType).toBe('病假');
+    expect(rows[0]?.leaveQuantity).toBe(1);
+    expect(rows[0]?.unknownLeaveType).toBe(false);
+    expect(rows[0]?.belongDate).toBe('2026-11-26');
+  });
+
+  it('converts 病假(小時)/4時 to 0.5 day', () => {
+    const content = [
+      '員工姓名               歸屬日期',
+      '100057 鄒東良          1151126/1          病假(小時)/4時//1151126',
+      '---------',
+    ].join('\n');
+
+    const rows = parseTxtAttendance(content);
+    expect(rows[0]?.attendanceType).toBe('病假');
+    expect(rows[0]?.leaveQuantity).toBe(0.5);
+  });
 });
 
 /**

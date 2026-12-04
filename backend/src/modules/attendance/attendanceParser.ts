@@ -2,8 +2,50 @@ import { AppError } from '../../lib/errors.js';
 import { parseBelongDateToIso } from './dateUtils.js';
 import {
   isUnknownLeaveType,
+  KNOWN_LEAVE_TYPES,
   normalizeAttendanceType,
 } from './leaveTypes.js';
+
+/** 出勤檔「n時」換算成天：8 小時＝1 日。 */
+const HOURS_PER_LEAVE_DAY = 8;
+
+/** `假別/n日` 或 `假別(小時)/n時`。 */
+const LEAVE_QUANTITY_UNIT = String.raw`(?:\(小時\))?\/(\d+(?:\.\d+)?)(日|時)`;
+
+const KNOWN_LEAVE_REGEX = new RegExp(
+  `(${KNOWN_LEAVE_TYPES.join('|')})${LEAVE_QUANTITY_UNIT}`,
+);
+const UNKNOWN_LEAVE_REGEX = new RegExp(
+  String.raw`([\u4e00-\u9fa5]{1,10})${LEAVE_QUANTITY_UNIT}`,
+);
+
+function leaveQuantityInDays(amountRaw: string, unit: string): number {
+  const amount = Number.parseFloat(amountRaw);
+  if (!Number.isFinite(amount)) return 0;
+  if (unit === '時') return amount / HOURS_PER_LEAVE_DAY;
+  return amount;
+}
+
+function readLeaveFromLine(
+  line: string,
+): { attendanceType: string; leaveQuantity: number } | null {
+  const known = line.match(KNOWN_LEAVE_REGEX);
+  if (known?.[1]) {
+    return {
+      attendanceType: known[1],
+      leaveQuantity: leaveQuantityInDays(known[2] ?? '0', known[3] ?? '日'),
+    };
+  }
+  const unknown = line.match(UNKNOWN_LEAVE_REGEX);
+  const unknownName = unknown?.[1];
+  if (unknownName && !['上班', '下班'].includes(unknownName)) {
+    return {
+      attendanceType: unknownName,
+      leaveQuantity: leaveQuantityInDays(unknown[2] ?? '0', unknown[3] ?? '日'),
+    };
+  }
+  return null;
+}
 
 export type ParsedAttendanceRow = {
   employeeId: string;
@@ -170,24 +212,10 @@ function parseTxtRecordBlock(lines: string[]): TxtParsed | null {
     result.date = dateMatch[1] ?? '';
   }
 
-  const leaveMatch = firstLine.match(
-    /(請年休假|病假|婚假|產假|育嬰假|事假|公假|喪假)\/(\d+(?:\.\d+)?)日/,
-  );
-  if (leaveMatch) {
-    result.attendanceType = leaveMatch[1] ?? '';
-    result.leaveQuantity = parseFloat(leaveMatch[2] ?? '0');
-  } else {
-    const unknownLeave = firstLine.match(
-      /([\u4e00-\u9fa5]{1,10})\/(\d+(?:\.\d+)?)日/,
-    );
-    const unknownName = unknownLeave?.[1];
-    if (
-      unknownName &&
-      !['上班', '下班'].includes(unknownName)
-    ) {
-      result.attendanceType = unknownName;
-      result.leaveQuantity = parseFloat(unknownLeave?.[2] ?? '0');
-    }
+  const leave = readLeaveFromLine(firstLine);
+  if (leave) {
+    result.attendanceType = leave.attendanceType;
+    result.leaveQuantity = leave.leaveQuantity;
   }
 
   let clockIn = '';
